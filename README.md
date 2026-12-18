@@ -12,7 +12,7 @@ Shared [Claude Code](https://claude.com/claude-code) commands and skills for the
 | `/check` | Multi-dimensional code review across Stabilitaet, Nachhaltigkeit, Effektivitaet, Staerke. Mandatory reuse-grep, severity-classified findings (KRITISCH/WICHTIG/KLEIN), controlled fix-flow — auto-fix only for KLEIN after explicit `j`, never for WICHTIG/KRITISCH. |
 | `/claudemd-optimize` | Reviews a `CLAUDE.md` against 9 principles (Cherny + Anthropic + Stulberg). Works on both levels: `global` argument reviews `~/.claude/CLAUDE.md`, a path argument reviews a project file. Returns a compact verdict with concrete actions, no auto-fix. Max 80 lines output. |
 | `/prepare-session` | Context-Engineer. Generates a copy-ready session prompt for a topic/feature with code context, gap analysis, guardrails. Saves to `.planning/session-prompts/`. |
-| `/prompt` | Turns a free, unsorted brain-dump into one commissioning prompt using Anthropic's four-block template (THE JOB / THE WHY / THE GUARDRAILS / DONE MEANS). Reads the repo and memory first, then asks at most five single questions — one per turn, only about gaps reading could not close. Runs eight greppable self-checks on the draft (no bare prohibitions, no ALL-CAPS emphasis, no self-verification instructions, a measurable exit criterion) and prints the prompt copy-ready in the chat. Self-contained; hands existing prompt files to `/prompt-audit` if you have it. |
+| `/prompt` | Gap-finder for a free dictation. Keeps your wording character for character, checks the few assumptions the task hangs on against the project, asks at most three neutral questions about what only you know (one per turn, no suggested answers), and appends only your answers below the untouched dictation. If nothing needs asking, it says "send it as is". Built on two blind tests: the raw dictation beat every restructured version, and the raw dictation plus two or three answers beat everything. Hands existing prompt files to `/prompt-audit` if you have it. |
 | `/spark` | Quality-First project bootstrap. Slash-trigger for the `spark` skill — pre-fills Phase 0 from any text passed after the command (project name, migration hint, or rich description). |
 
 ### Skills
@@ -89,7 +89,7 @@ Restart Claude Code, then start with `/einrichtung`.
 
 ```bash
 cp commands/check.md ~/.claude/commands/          # code review, self-contained
-cp commands/prompt.md ~/.claude/commands/         # brain-dump -> commissioning prompt, self-contained
+cp commands/prompt.md ~/.claude/commands/         # dictation -> asks what only you know, appends your answers
 ```
 
 ## Usage
