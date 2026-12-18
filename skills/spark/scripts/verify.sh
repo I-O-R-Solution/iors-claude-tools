@@ -2,7 +2,8 @@
 # Spark Quality-Gate-Verifier — deterministische Pruefung der Phase-4-Gates.
 # Aufruf: verify.sh <projekt-pfad> [code-profil]
 #   code-profil: python | node | node-ts | rust | go | hybrid | none (optional)
-# Exit 0 = alle Gates PASS/SKIP, Exit 1 = mindestens ein FAIL, Exit 2 = Aufruf-Fehler.
+# Exit 0 = alle Gates PASS/WARN/SKIP, Exit 1 = mindestens ein FAIL, Exit 2 = Aufruf-Fehler.
+# WARN ist ein Signal, kein Stopper - es aendert den Exit-Code nicht.
 
 set -u
 
@@ -18,10 +19,12 @@ fi
 FAILS=0
 PASSES=0
 SKIPS=0
+WARNS=0
 
 pass() { echo "PASS  $1"; PASSES=$((PASSES+1)); }
 fail() { echo "FAIL  $1"; [ -n "${2:-}" ] && echo "      -> $2"; FAILS=$((FAILS+1)); }
 skip() { echo "SKIP  $1 — $2"; SKIPS=$((SKIPS+1)); }
+warn() { echo "WARN  $1"; [ -n "${2:-}" ] && echo "      -> $2"; WARNS=$((WARNS+1)); }
 
 # --- Instruktionsdatei bestimmen -----------------------------------------
 # Neu-Standard: AGENTS.md traegt die Substanz, CLAUDE.md ist der 1-Zeilen-
@@ -31,7 +34,8 @@ skip() { echo "SKIP  $1 — $2"; SKIPS=$((SKIPS+1)); }
 POINTER_OK=0
 CLAUDE_SUBSTANZ=0
 if [ -f "$ROOT/CLAUDE.md" ]; then
-  POINTER_CONTENT=$(tr -d '\r' < "$ROOT/CLAUDE.md" | grep -v '^[[:space:]]*$' || true)
+  # Whitespace trimmen: "@AGENTS.md " (Trailing-Space) ist ein Pointer, kein Substanz-File
+  POINTER_CONTENT=$(tr -d '\r' < "$ROOT/CLAUDE.md" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | grep -v '^$' || true)
   if [ "$POINTER_CONTENT" = "@AGENTS.md" ]; then POINTER_OK=1; else CLAUDE_SUBSTANZ=1; fi
 fi
 if [ -f "$ROOT/AGENTS.md" ]; then
@@ -63,42 +67,72 @@ else
 fi
 
 # --- Gate 2: Zeilen-Caps -------------------------------------------------
+# Zwei Stufen (29.08.2026): Richtwert = WARN (Signal), hartes Cap = FAIL.
+# Grund: ein starres 60er-FAIL zwang dazu, Substanz zu streichen, die genau
+# dorthin gehoert - ein Gate, das man nur durch Weglassen von Wahrem besteht,
+# erzieht zum Kuerzen an der falschen Stelle. Anthropics Zielmarke ist
+# "unter 200 Zeilen pro Instruktionsdatei"; AGENTS.md expandiert zusaetzlich
+# CONTEXT.md und REFERENCES.md, deshalb liegt das harte Cap bei 120 - die
+# Summe der drei bleibt damit unter Anthropics Marke.
+# Fuer Sonderfaelle per Env ueberschreibbar: SPARK_INSTR_HARD, SPARK_BEREICH_HARD.
+INSTR_SOFT=60
+INSTR_HARD="${SPARK_INSTR_HARD:-120}"
+BEREICH_SOFT=40
+BEREICH_HARD="${SPARK_BEREICH_HARD:-80}"
 if [ -f "$ROOT/$INSTR" ]; then
-  LINES=$(wc -l < "$ROOT/$INSTR")
-  if [ "$LINES" -le 60 ]; then
-    pass "$INSTR Zeilen-Cap ($LINES/60)"
+  LINES=$(grep -c '' < "$ROOT/$INSTR")  # zaehlt auch eine letzte Zeile ohne End-Newline (wc -l nicht)
+  if [ "$LINES" -le "$INSTR_SOFT" ]; then
+    pass "$INSTR Zeilen-Cap ($LINES/$INSTR_SOFT)"
+  elif [ "$LINES" -le "$INSTR_HARD" ]; then
+    warn "$INSTR ueber Richtwert ($LINES/$INSTR_SOFT, hartes Cap $INSTR_HARD)" \
+      "pruefen ob Teile nach CONTEXT.md, REFERENCES.md oder eine Bereichs-CLAUDE.md gehoeren"
   else
-    fail "$INSTR Zeilen-Cap" "$LINES Zeilen, erlaubt 60"
+    fail "$INSTR Zeilen-Cap" "$LINES Zeilen, erlaubt $INSTR_HARD"
   fi
 fi
 
 # Bereichs-Dateien bleiben bewusst CLAUDE.md (Codex-Verhalten bei
 # verschachtelten AGENTS.md ungeprueft) — NICHT auf AGENTS.md umstellen.
 BEREICH_FAIL=0
+BEREICH_WARN=0
 BEREICH_COUNT=0
 while IFS= read -r f; do
   BEREICH_COUNT=$((BEREICH_COUNT+1))
-  L=$(wc -l < "$f")
-  if [ "$L" -gt 40 ]; then
-    fail "Bereichs-CLAUDE.md Zeilen-Cap" "$f: $L Zeilen, erlaubt 40"
+  L=$(grep -c '' < "$f")
+  if [ "$L" -gt "$BEREICH_HARD" ]; then
+    fail "Bereichs-CLAUDE.md Zeilen-Cap" "$f: $L Zeilen, erlaubt $BEREICH_HARD"
     BEREICH_FAIL=1
+  elif [ "$L" -gt "$BEREICH_SOFT" ]; then
+    warn "Bereichs-CLAUDE.md ueber Richtwert" \
+      "$f: $L Zeilen, Richtwert $BEREICH_SOFT, hartes Cap $BEREICH_HARD"
+    BEREICH_WARN=1
   fi
 done < <(find "$ROOT" -mindepth 2 -name "CLAUDE.md" \
   -not -path "*/node_modules/*" -not -path "*/.git/*" \
   -not -path "*/target/*" -not -path "*/.venv/*" 2>/dev/null)
-if [ "$BEREICH_FAIL" -eq 0 ]; then
+if [ "$BEREICH_FAIL" -eq 0 ] && [ "$BEREICH_WARN" -eq 0 ]; then
   pass "Bereichs-CLAUDE.md Zeilen-Caps ($BEREICH_COUNT geprueft)"
 fi
 
 # --- Gate 3: Platzhalter-Scan (nur Spark-Files, rekursiv) ----------------
 # Ausnahmen: decisions/TEMPLATE.md (Platzhalter sind dort Spec),
-#            Zeilen mit <!-- (bewusste TODO-/Kommentar-Marker)
+#            Zeilen mit <!-- (bewusste TODO-/Kommentar-Marker),
+#            Backtick-Bereiche (siehe unten).
 # Iteration zeilenweise (while read), nie per Word-Splitting — Pfade mit
 # Leerzeichen zerfallen sonst und das Gate meldet PASS ohne zu pruefen.
+#
+# BACKTICK-AUSNAHME (13.08.2026, ADR 0005 im Projekt "Claude Code richtig nutzen"):
+#   Ein Namensmuster in Code-Auszeichnung ist Dokumentation, kein vergessener Rest.
+#   Ohne diese Zeile meldete das Gate dort dauerhaft vier Treffer — `<quelle>.md`,
+#   `<url>.md`, `<kurz-id>`, `<workspace>` — allesamt absichtlich so geschrieben.
+#   Ein Gate, das unvermeidbar rot bleibt, wird nicht gelesen, sondern ueberblaettert;
+#   danach faellt auch der echte Treffer nicht mehr auf. Denselben Preis hat
+#   hooks/state-byte-gate.sh schon einmal bezahlt (ROUTE_STATE_GATE=off).
 PLACEHOLDER_HITS=""
 while IFS= read -r f; do
   [ -f "$f" ] || continue
-  HITS=$(grep -nE '<[a-zA-Z][a-zA-Z0-9 _./-]*>' "$f" 2>/dev/null | grep -v '<!--' || true)
+  HITS=$(sed 's/`[^`]*`/CODE/g' "$f" 2>/dev/null \
+         | grep -nE '<[a-zA-Z][a-zA-Z0-9 _./-]*>' | grep -v '<!--' || true)
   if [ -n "$HITS" ]; then
     PLACEHOLDER_HITS="$PLACEHOLDER_HITS
 $f:
@@ -177,6 +211,83 @@ if [ -f "$CP" ]; then
   fi
 fi
 
+# --- Gate 6b: Frischetest der Living-Docs -------------------------------
+# WARUM (13.08.2026, ADR 0006 im Projekt "Claude Code richtig nutzen"):
+#   Gate 5 prueft, dass der Living-Doc-VERTRAG in AGENTS.md dasteht. Ob er
+#   EINGEHALTEN wird, prueft bisher nichts. Im Projekt, das diesen Befund erhoben
+#   hat, sind an EINEM Tag vier Dokumente unwahr geworden, waehrend der Vertrag
+#   korrekt dastand: CONTEXT.md behauptete stundenlang, es gebe keine
+#   Anthropic-Quelle, waehrend zwei Doku-Seiten danebenlagen. Jede Reparatur hing
+#   daran, dass ein Mensch zufaellig hinsah.
+#
+# WIE: Eine Datei `.spark-frische` im Projekt-Root, je Zeile "doc|glob glob …".
+#   Fehlt sie, gilt der Vorgabe-Eintrag CONTEXT.md gegen die ueblichen Inhaltsorte.
+#   Kommentar- und Leerzeilen werden uebersprungen.
+#
+# ZUSAGE UND GRENZE: Geprueft wird der Zeitstempel, nicht die Wahrheit. Wer ein
+#   Living-Doc anfasst, ohne es zu lesen, kommt durch — die Zusage lautet
+#   "du hast hingesehen", nicht "es stimmt". Weitere Blindstellen:
+#   - nach `git checkout` setzt git die mtime neu; einmalig falsch gruen ODER rot
+#   - parallele Sitzungen: "veraltet" ist nicht von "zweite Sitzung schreibt
+#     gerade" zu trennen (belegt 13.08.2026, 21:26-21:28 Uhr). Keine Toleranz
+#     einbauen — sie entschaerft das Gate fuer genau den Fall, fuer den es da ist.
+#
+# `find -newer` statt `stat` pro Datei: EIN Prozess je Living-Doc statt rund 150.
+# Auf Windows kostet jeder Prozessstart spuerbar (17 s gegen 8 s, gemessen).
+# KARENZ (SPARK_FRISCHE_KARENZ, Vorgabe 5 Minuten): Eine Datei, die vor Sekunden
+#   geschrieben wurde, ist nicht "veraltet", sondern "gerade in Arbeit". Ohne diese
+#   Unterscheidung blockte das Tor im Befundprojekt zweimal grundlos, waehrend eine
+#   zweite Sitzung am selben Ordner schrieb. Die Karenz VERZOEGERT die Pruefung, sie
+#   schwaecht sie nicht: was jetzt in Karenz steht, ist beim naechsten Lauf faellig.
+#   Uebersprungenes wird gemeldet — eine stille Kuerzung waere schlimmer als der
+#   Fehlalarm.
+FRISCHE_KARENZ="${SPARK_FRISCHE_KARENZ:-5}"
+FRISCHE_BAD=""
+FRISCHE_KARENZ_LISTE=""
+FRISCHE_DOCS=0
+frische_pruefen() {
+  local DOC="$1" DEPS="$2" NEWER FRISCH
+  [ -f "$ROOT/$DOC" ] || return 0
+  FRISCHE_DOCS=$((FRISCHE_DOCS+1))
+  # shellcheck disable=SC2086  # $DEPS soll ausdruecklich glob-expandiert werden
+  # Karenz ist ein FENSTER, kein Halbstrahl: von "vor $FRISCHE_KARENZ Minuten" bis
+  # "jetzt". Ohne die obere Grenze faellt ein Zeitstempel aus der ZUKUNFT in die Karenz
+  # und wird nie geprueft. Ein Datum in der Zukunft ist kaputte Metadatei, nicht
+  # "in Arbeit". (Gefunden 14.08.2026 durch die Gegenprobe des Befundprojekts.)
+  NEWER=$(cd "$ROOT" && find $DEPS -type f -newer "$DOC" \
+            \( ! -newermt "-$FRISCHE_KARENZ minutes" -o -newermt "now" \) 2>/dev/null \
+          | grep -vxF "$DOC" | head -1)
+  [ -n "$NEWER" ] && FRISCHE_BAD="$FRISCHE_BAD
+      $DOC ist aelter als $NEWER"
+  # shellcheck disable=SC2086
+  FRISCH=$(cd "$ROOT" && find $DEPS -type f -newer "$DOC" \
+           -newermt "-$FRISCHE_KARENZ minutes" ! -newermt "now" 2>/dev/null \
+           | grep -vxF "$DOC" | head -3)
+  [ -n "$FRISCH" ] && FRISCHE_KARENZ_LISTE="$FRISCHE_KARENZ_LISTE
+      $DOC: $(printf '%s' "$FRISCH" | tr '\n' ' ')"
+  return 0
+}
+
+if [ -f "$ROOT/.spark-frische" ]; then
+  while IFS='|' read -r DOC DEPS; do
+    case "${DOC:-}" in ''|\#*) continue ;; esac
+    frische_pruefen "$DOC" "${DEPS:-}"
+  done < "$ROOT/.spark-frische"
+else
+  frische_pruefen "CONTEXT.md" "*.md */*.md */*/*.md"
+fi
+
+if [ "$FRISCHE_DOCS" -eq 0 ]; then
+  skip "Frischetest Living-Docs" "kein Living-Doc gefunden"
+elif [ -z "$FRISCHE_BAD" ]; then
+  pass "Frischetest Living-Docs ($FRISCHE_DOCS geprueft)"
+else
+  fail "Frischetest Living-Docs" "Gegenstand geaendert, Dokument nicht:$FRISCHE_BAD"
+fi
+if [ -n "$FRISCHE_KARENZ_LISTE" ]; then
+  echo "HINW  Frischetest in Karenz (<$FRISCHE_KARENZ Min, gerade geschrieben — beim naechsten Lauf faellig):$FRISCHE_KARENZ_LISTE"
+fi
+
 # --- Gate 7: Code-Profil (nur wenn Profil ≠ none) ------------------------
 # Validierung liest per stdin — vermeidet Pfad-Probleme (Git-Bash vs. Windows)
 json_valid() {
@@ -231,7 +342,7 @@ case "$PROFILE" in
     done < <(find "$ROOT" -maxdepth 2 \( -name "pyproject.toml" -o -name "package.json" -o -name "Cargo.toml" -o -name "go.mod" \) -not -path "*/node_modules/*" 2>/dev/null)
     [ "$FOUND" -eq 0 ] && fail "Code-Configs (hybrid)" "keine Sprach-Config in Ebene 1-2 gefunden"
     ;;
-  none|"") ;;
+  none|"") skip "Code-Gates" "kein Code-Profil uebergeben (none) — Configs ungeprueft" ;;
   *) skip "Code-Profil '$PROFILE'" "unbekanntes Profil, keine Config-Pruefung" ;;
 esac
 
@@ -246,12 +357,105 @@ if [ "$PROFILE" != "none" ] && [ -n "$PROFILE" ]; then
   fi
 fi
 
+# --- Gate 8: Text gegen Platte (nur WARN) --------------------------------
+# WARUM (16.12.2026, Befund Master-Coach, Methode: ICM "status lives on disk"):
+#   Eine handgepflegte Liste veraltet still. Im Befundprojekt nannte
+#   coaching/CLAUDE.md eine von zwei Dateien; die zweite (gelerntes.md) war fuer
+#   jeden unsichtbar, der dem Inhaltsverzeichnis traute. Kein Gate sah es.
+#
+# WAS: (a) Jede .md-Datei direkt in einem Bereich steht in dessen CLAUDE.md.
+#      (b) Jeder Pfad in Backticks in den Instruktionsdateien liegt auf der Platte.
+#
+# WARN, NIE FAIL: Dieses Skript laeuft in bestehenden Projekten als Stop-Hook.
+#   Ein neues Gate darf dort keine Sitzung blockieren. Und: ein Pfad kann
+#   absichtlich auf etwas zeigen, das erst entsteht.
+#
+# BEWUSST UEBERSPRUNGEN (sonst bleibt das Gate dauerhaft gelb und wird ueberblaettert):
+#   - Muster statt Pfade: <...>, *, {...}, JJJJ/YYYY/NNN, alles mit Leerzeichen
+#   - Absolutes und Fremdes: /befehl, ~/..., C:/..., URLs
+#   - Dateien, deren Name mit einer Ziffer beginnt (datierte/nummerierte Serien)
+#   - Bereiche, deren CLAUDE.md `*.md` nennt (erklaeren sich selbst als Serie)
+#   - was git ignoriert (darf fehlen: node_modules/, dist/, private Ordner)
+#   - eingezaeunte Code-Bloecke
+TGP_MISS=""
+TGP_PATHS=0
+TGP_LISTEN=0
+
+tgp_pfade() {
+  # $1 = Instruktionsdatei (voller Pfad)
+  local file="$1" dir tok
+  [ -f "$file" ] || return 0
+  dir=$(dirname "$file")
+  while IFS= read -r tok; do
+    tok="${tok%%#*}"
+    case "$tok" in
+      ''|*[[:space:]]*|*'<'*|*'>'*|*'*'*|*'{'*|*'}'*|*'$'*|*'|'*|*'='*|*'('*|*')'*|*':'*|*'\'*|*'...'*|*'…'*) continue ;;
+      /*|'~'*|-*|@*) continue ;;
+      *JJJJ*|*YYYY*|*NNN*|*XXX*) continue ;;
+    esac
+    # Nur was wie Ordner oder Datei aussieht: endet auf "/", auf ".md", oder hat
+    # Schraegstrich UND Dateiendung. "j/n" oder "PASS/FAIL" sind keine Pfade.
+    case "$tok" in
+      */|*.md) ;;
+      */*) [[ "$tok" =~ \.[A-Za-z0-9]{1,5}$ ]] || continue ;;
+      *) continue ;;
+    esac
+    TGP_PATHS=$((TGP_PATHS+1))
+    [ -e "$ROOT/$tok" ] && continue
+    [ -e "$dir/$tok" ] && continue
+    git -C "$ROOT" check-ignore -q -- "$tok" 2>/dev/null && continue
+    TGP_MISS="$TGP_MISS
+      ${file#"$ROOT"/} nennt $tok — liegt nicht auf der Platte"
+  done < <(sed '/^[[:space:]]*```/,/^[[:space:]]*```/d' "$file" 2>/dev/null \
+           | grep -o '`[^`]*`' | tr -d '`' | sort -u)
+  return 0
+}
+
+tgp_liste() {
+  # $1 = Bereichs-CLAUDE.md (voller Pfad)
+  local file="$1" dir base f
+  dir=$(dirname "$file")
+  grep -qF '*.md' "$file" 2>/dev/null && return 0
+  TGP_LISTEN=$((TGP_LISTEN+1))
+  for f in "$dir"/*.md; do
+    [ -f "$f" ] || continue
+    base=$(basename "$f")
+    case "$base" in
+      CLAUDE.md|AGENTS.md|README.md|_index.md|[0-9]*) continue ;;
+    esac
+    grep -qF -- "$base" "$file" && continue
+    TGP_MISS="$TGP_MISS
+      ${f#"$ROOT"/} fehlt in ${file#"$ROOT"/}"
+  done
+  return 0
+}
+
+for f in "$INSTR" CONTEXT.md REFERENCES.md; do
+  tgp_pfade "$ROOT/$f"
+done
+while IFS= read -r f; do
+  tgp_pfade "$f"
+  tgp_liste "$f"
+done < <(find "$ROOT" -mindepth 2 -name "CLAUDE.md" \
+  -not -path "*/node_modules/*" -not -path "*/.git/*" \
+  -not -path "*/target/*" -not -path "*/.venv/*" 2>/dev/null)
+
+if [ -z "$TGP_MISS" ]; then
+  pass "Text gegen Platte ($TGP_PATHS Pfade, $TGP_LISTEN Bereichs-Listen geprueft)"
+else
+  warn "Text gegen Platte" "Text und Platte weichen ab:$TGP_MISS"
+fi
+
 # --- Summary --------------------------------------------------------------
 echo "----------------------------------------"
-echo "ERGEBNIS: $PASSES PASS / $FAILS FAIL / $SKIPS SKIP"
+echo "ERGEBNIS: $PASSES PASS / $FAILS FAIL / $WARNS WARN / $SKIPS SKIP"
 if [ "$FAILS" -gt 0 ]; then
   echo "GATES NICHT BESTANDEN — Phase 4.5 nicht starten."
   exit 1
 fi
-echo "Alle mechanischen Gates bestanden."
+if [ "$WARNS" -gt 0 ]; then
+  echo "Alle mechanischen Gates bestanden - $WARNS Warnung(en), kein Stopper."
+else
+  echo "Alle mechanischen Gates bestanden."
+fi
 exit 0

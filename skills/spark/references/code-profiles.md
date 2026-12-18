@@ -80,9 +80,5 @@ schreiben (eigene `pyproject.toml` in `backend/`, eigene `package.json` in
 - `.env.example` neben `.env`-Eintrag in `.gitignore`
 - README hat Setup-Sektion mit ausfuehrbaren Befehlen (kein Platzhalter)
 
-## Anti-Pattern
-
-- Kein Tool-Init ausfuehren, keine Dependencies installieren
-- Keine Pakete waehlen — User entscheidet
-- Kein CI-Workflow erzeugen (`.github/workflows/`) — der User entscheidet
-  ob/wann
+Anti-Patterns (Tool-Init, Dependencies, CI): Prinzip oben + SKILL.md
+Anti-Pattern-Liste — dort ist die einzige Quelle.

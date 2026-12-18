@@ -1,20 +1,17 @@
 ---
 name: spark
-description: Legt ein neues Projekt mit intelligenter Tiefen-Ableitung an — adaptive Eingabe (freie Beschreibung ODER kombinierter Frage-Block), Excellence-Anchor (3 Schleifstein-Fragen), Craft-Principles als 0er-ADR, Migrations-Modus mit Evidenz-Scan des bestehenden Ordners, Living-Doc-Vertrag, Pflicht-Files (AGENTS.md als Substanz + CLAUDE.md-Pointer + CONTEXT.md/REFERENCES.md) plus README/.gitignore/decisions, conditional Code-Tooling-Skelett (Python/Node-TS/Rust/Go), Idempotenz/Konflikt-Verhalten, deterministische Quality-Gates via scripts/verify.sh, Auto-Review der AGENTS.md via /claudemd-optimize, optionaler git init mit Zustimmung. Triggert bei "neues Projekt", "Projekt anlegen", "Projekt starten", "scaffold", "bootstrap", "spark", "Projekt-Start", "Grundgeruest", "kick off", "neues Repo". Folgt dem TIEFEN-PRINZIP: Genanntes wird in der Struktur sichtbar, Spekulatives weggelassen.
+description: Legt ein neues Projekt mit intelligenter Tiefen-Ableitung an — Excellence-Anchor (3 Schleifstein-Fragen), Craft-Principles als 0er-ADR, AGENTS.md-Substanz mit CLAUDE.md-Pointer, Migrations-Modus fuer bestehende Ordner. Triggert bei "neues Projekt", "Projekt anlegen", "Projekt starten", "scaffold", "bootstrap", "spark", "Projekt-Start", "Grundgeruest", "kick off", "neues Repo".
 ---
 
 # Spark — Projekt-Start mit Tiefe (Schleifstein-Edition)
 
 **Spark ist Quality-First Bootstrap** — Schleifstein am Tag 1, nicht Speed-MVP.
 
-Ein Projekt-Bootstrap-Tool das aus einer Beschreibung (oder 3 Fragen) eine
-intelligent abgeleitete Ordnerstruktur baut, drei Excellence-Anchor-Antworten
-einbrennt, Craft-Principles als 0er-ADR anlegt, AGENTS.md (Substanz) mit
-CLAUDE.md-Pointer plus CONTEXT.md, REFERENCES.md, README, .gitignore und
-decisions/ erstellt, optional Code-Tooling-Skelett, idempotent
-gegen Re-Runs/Migration und mit Auto-Review der AGENTS.md.
+Aus einer Beschreibung (oder einem Frage-Block mit bis zu sechs Fragen) entsteht eine intelligent abgeleitete
+Struktur: Pflicht-Files (Phase 3.1), Excellence-Anchor, Craft-Principles als
+0er-ADR, optional Code-Skelett — idempotent, mit Auto-Review der AGENTS.md.
 
-**Zweck:** Maximaler Qualitaets-Schliff am Tag 1. Die Axt scharf machen,
+**Zweck:** Maximaler Qualitaets-Schliff am Tag 1 — die Axt scharf machen,
 bevor gehackt wird.
 
 ## TIEFEN-PRINZIP (Kern-Regel)
@@ -54,7 +51,9 @@ bei knapper Eingabe ist DIES der einzige Ping-Pong.
 
 > 1. Was baust du genau und fuer wen? (2-4 Saetze, Problem + Zielgruppe)
 > 2. Welche Tools/Plattformen/Services spielen rein? (Liste oder "keine")
-> 3. Welche 2-5 regelmaessigen Taetigkeiten passieren im Projekt?
+> 3. Geh einen typischen Durchlauf von Anfang bis Ende durch: Was passiert
+>    der Reihe nach, und wo haeltst du an und schaust drauf, bevor es
+>    weitergeht?
 > 4.-6. Die drei Schleifstein-Fragen — Output-Vision, Mess-Anker,
 >    Detail-Beweis (Wortlaut aus Phase 1.6 uebernehmen)
 
@@ -78,14 +77,8 @@ Vor der Tiefen-Pruefung den bestehenden Ordner scannen — nichts schreiben:
 - Top-Level-Ordner erfassen → als bestehende Bereiche in die Tiefen-Pruefung
   uebernehmen (werden NICHT neu angelegt, nur gemappt)
 
-Ergebnis sichtbar zeigen, max 4 Zeilen:
-
-```
-EVIDENZ-SCAN
-- Code-Profil: node-ts (package.json + tsconfig.json gefunden)
-- Doku: README.md vorhanden → fliesst in CONTEXT.md-Vorbefuellung
-- Bestehende Bereiche: src/, docs/, scripts/
-```
+Ergebnis sichtbar zeigen, max 4 Zeilen: Titel `EVIDENZ-SCAN`, je eine Zeile
+Code-Profil / Doku-Funde / bestehende Bereiche.
 
 ## Phase 1 — Tiefen-Pruefung (sichtbar, max 8 Zeilen)
 
@@ -96,13 +89,19 @@ TIEFEN-PRUEFUNG
 - Top-Level-Bereiche: <name1, name2, ...>
 - Pro Bereich Unterthemen: <bereich1: a/b>, <bereich2: ...>
 - Tiefen-Entscheidung: <bereich1: flach | bereichs-claude | claude+sub>
+- Bereichs-Art: <bereich1: regal | werkbank>
+- Pruefpunkte: <werkbank1: wer oder was prueft was | TODO>
 - Code-Profil: <python | node-ts | node | rust | go | hybrid | none>
 - Annahmen: <max 2 Zeilen, nur falls echt riskant>
 ```
 
-**Wenn die Eingabe nicht ausreicht** (was wird gebaut, fuer wen, mit welchen
-Tools — eines davon fehlt komplett): STOPP. Konkrete Rueckfragen-Liste in
-einem Block, nichts anlegen bis Antworten da sind.
+**Bereichs-Art:** Regal (gleichfoermige Dateien, die bleiben) oder Werkbank
+(jeder Durchlauf erzeugt Neues). **Pruefpunkte** sind die Pausen, die der
+User im Durchlauf nennt; nennt er keine, steht `TODO`. Formen und Regeln:
+`references/file-specs.md` Sektion 9.
+
+**Wenn die Eingabe nicht ausreicht:** STOPP, nichts anlegen — Kriterien und
+Verhalten stehen in den ABBRUCH-Kriterien (unten, einzige Quelle).
 
 ## Phase 1.5 — Code-Profil erkennen (conditional)
 
@@ -145,9 +144,15 @@ Sonst (reichhaltige Eingabe) in EINEM Block nummeriert stellen:
 >    beweist dass wir Meisterklasse erreicht haben? Eines das man
 >    sehen/erleben kann — nicht "Feedback ist positiv".
 
+**Vierte Frage, nur wenn noetig:** Zeigt die Tiefen-Pruefung eine Werkbank
+mit Pruefpunkt `TODO`, die Durchlauf-Frage aus Phase 0.2 (Frage 3) im selben
+Block mitstellen; die Antwort fliesst in die PROJEKT-VORSCHAU (Phase 2).
+
 **Skip-Bedingung:** Nur wenn User explizit `--skip-anchor` mitgibt. Sonst
 laeuft das IMMER — auch bei reichhaltiger Eingabe. Schleifstein ist nicht
-optional.
+optional. Bei `--skip-anchor` entfallen nur die Fragen: die Sektion in
+CONTEXT.md wird trotzdem angelegt, mit Marker
+`<!-- TODO: Excellence-Anchor — fuellen wenn klar -->` (sonst faellt Gate 4 rot).
 
 **Wenn der User pro Frage <30 Zeichen antwortet oder "weiss nicht":**
 Kurz nachfragen mit konkretem Beispiel aus aehnlichem Projekt-Typ. Bei
@@ -161,8 +166,6 @@ Aus Beschreibung + Excellence-Anchor-Antworten 3-5 unverhandelbare
 handwerkliche Saeulen extrahieren. Beispiele wie sowas klingt:
 
 - "Das Buch gehoert dem Autor — jede Zeile."
-- "Spiegeln statt Ersetzen."
-- "Stille waehrend des Schreibens."
 - "Authentizitaet > Eleganz."
 - "Ehrlichkeit ueber Feature-Reife (experimentell wird als experimentell markiert)."
 
@@ -176,17 +179,51 @@ und fragen "passt das, oder welche Saeulen sind die echten?".
 PROJEKT-VORSCHAU
 Name:                <kebab-case>
 Zielort:             <pfad>
-Bereiche:            <liste mit Tiefen-Marker (flach|claude|claude+sub)>
-Pflicht-Files:       AGENTS.md (Substanz), CLAUDE.md (Pointer), CONTEXT.md,
-                     REFERENCES.md, README.md, .gitignore,
-                     decisions/TEMPLATE.md, decisions/000-craft-principles.md
+Bereiche:            <liste mit Tiefen-Marker (flach|claude|claude+sub) + Art (regal|werkbank)>
+Pruefpunkte:         <pro Werkbank die eine Pruefung | TODO>
+Pflicht-Files:       die 8 aus Phase 3.1 (Substanz-Trio + Pointer + README
+                     + .gitignore + 2x decisions/)
 Excellence-Anchor:   <output-vision (kurz) | mess-anker (kurz) | detail-beweis (kurz)>
 Craft-Principles:    <3-5 extrahierte Saeulen>
 Code-Tooling:        <profil oder "—">
 Optionale:           <ROADMAP.md falls Phasen genannt | -->
+Pruefung automatisch: <ja | nein>
 
 Anlegen? (j/n/anpassen)
 ```
+
+### Die eine Zusatzfrage vor dem Anlegen
+
+```
+Soll die Projekt-Pruefung am Ende jeder Sitzung automatisch laufen?
+Bei Rot endet die Sitzung erst, wenn du repariert hast.
+  [nein]  verify.sh laeuft nur, wenn du es aufrufst        (Vorgabe)
+  [ja]    Stop-Hook in .claude/settings.json
+```
+
+**Vorgabe ist NEIN, und zwar bewusst:** Wer noch nie ein `spark`-Projekt
+gefuehrt hat, sagt nein und schaltet spaeter um; wer weiss, was ein rotes
+Gate bedeutet, sagt ja. (Warum + Belege: `references/rationale.md`)
+
+Bei **ja** zusaetzlich `.claude/settings.json` anlegen:
+
+```json
+{
+  "hooks": {
+    "Stop": [
+      { "hooks": [ { "type": "command",
+          "command": "bash ~/.claude/skills/spark/scripts/verify.sh \".\" <code-profil>",
+          "timeout": 60 } ] }
+    ]
+  }
+}
+```
+
+Beim Schreiben `<code-profil>` durch das in Phase 1.5 erkannte Profil
+ersetzen (auch `none` — die Code-Gates erscheinen dann als sichtbares SKIP).
+
+Dazu die Grenze nennen, nicht verschweigen: Claude Code uebergeht einen Stop-Hook
+nach 8 aufeinander folgenden Blockaden. Ein Riegel, kein Gefaengnis.
 
 Bei `anpassen`: konkret fragen welche Sektion (Anchor / Principles /
 Bereiche / Code).
@@ -235,31 +272,15 @@ decisions/000-craft-principles.md) liegen in `references/file-specs.md`.
 exakt nach Spec befuellen mit Inhalt aus Beschreibung + Excellence-Anchor +
 Craft-Principles.
 
-Spec enthaelt: Zeilen-Caps, Pflicht-Sektionen, Frontmatter-Vorgaben,
-Goldene Regel ("every line earns its place"), Regeln pro Instruktionsdatei,
-welche projekt-spezifischen Abweichungen vs Defaults rein duerfen, und
-das exakte Template fuer `decisions/000-craft-principles.md`.
-
 **Das Pointer-Muster ist offiziell gedeckt — nicht "wegoptimieren".** Claude
-Code liest `CLAUDE.md`, NICHT `AGENTS.md`. Anthropic empfiehlt fuer Repos, die
-`AGENTS.md` fuer andere Coding-Agents nutzen, ausdruecklich eine `CLAUDE.md`,
-die sie importiert — damit beide Werkzeuge dieselbe Quelle lesen, ohne
-Duplikat. Unter **Windows** ausdruecklich der `@AGENTS.md`-Import statt eines
-Symlinks (Symlink braucht dort Admin-Rechte oder Developer Mode). Genau das
-baut spark. Wer den Pointer entfernt, macht die Datei fuer Claude Code
-unsichtbar.
-<!-- Beleg: code.claude.com/docs/en/memory#agents-md, geprueft 2026-08-13. -->
+Code liest `CLAUDE.md`, NICHT `AGENTS.md`; der `@AGENTS.md`-Import laesst
+beide Werkzeuge dieselbe Quelle lesen (unter Windows Import statt Symlink).
+Wer den Pointer entfernt, macht die Datei fuer Claude Code unsichtbar.
 
-**Budget-Rechnung ehrlich halten:** Der Import spart keinen Kontext — er wird
-beim Launch vollstaendig expandiert. AGENTS.md + CLAUDE.md-Pointer kosten
-zusammen so viel wie eine einzige Datei gleicher Laenge. Der Gewinn ist
-Werkzeug-Unabhaengigkeit und Ordnung, nicht Budget. Anthropics Zielmarke sind
-**unter 200 Zeilen pro Instruktionsdatei**; sparks 60-Zeilen-Cap fuer AGENTS.md
-ist bewusst strenger und bleibt der Massstab.
-<!-- Beleg: memory.md#write-effective-instructions ("target under 200 lines per CLAUDE.md file") + #import-additional-files. -->
-
-Echte Budget-Entlastung gibt es nur ueber `paths:`-Rules (Phase 3.2), Skills
-und Hooks — nicht ueber weitere `@`-Imports.
+**Budget & Zeilen-Caps:** verify.sh Gate 2 ist die einzige Quelle der
+Cap-Zahlen; Begruendung und Belege in `references/rationale.md`. Echte
+Budget-Entlastung gibt es nur ueber `paths:`-Rules (Phase 3.2), Skills und
+Hooks — nicht ueber weitere `@`-Imports (die expandieren voll).
 
 **Bei Unsicherheit ueber Ton oder Tiefe der Inhalte:**
 `references/example-run.md` lesen — ein kompletter Gold-Standard-Durchlauf
@@ -269,55 +290,25 @@ als Massstab. Nicht kopieren, kalibrieren.
 
 Aus Beschreibung ableiten. Pro Bereich Tiefen-Prinzip anwenden:
 
-- Bereichs-`CLAUDE.md` (max 40 Zeilen):
-  - H1 Bereichs-Name + Halbsatz
-  - Sektion "Sub-Themen" — eine Zeile pro genanntem Unterthema, mit Pfad
-    falls Sub-Ordner und einem Stichwort
-  - Sektion "Naechste Schritte" — was pro Sub-Thema entstehen wird (2-3 S.)
+- Bereichs-`CLAUDE.md` (Zeilen-Cap: verify.sh Gate 2) — ein **Vertrag**,
+  kein Inhaltsverzeichnis. **Vor dem Schreiben `references/file-specs.md`
+  Sektion 9 lesen** und exakt nach der Form der Bereichs-Art befuellen:
+  - H1 Bereichs-Name + die eine Aufgabe als Halbsatz
+  - Regal: "Form jeder Datei", "Sub-Themen" (eine Zeile pro genanntem
+    Unterthema, mit Pfad und einem Stichwort), "Wer aendert"
+  - Werkbank: "Liest", "Ablauf", "Schreibt", "Pruefung" (genau eine)
   - Optional: "Rules fuer dieses Modul" wenn spezifisch
+  - Kein Stand in der Bereichs-Datei (file-specs Sektion 2)
 - KEINE `.gitkeep`-Files. Sub-Ordner bleiben leer.
 
-**Zwei Lade-Mechanismen — den richtigen waehlen (nicht beide fuer dasselbe):**
+**Regel haengt an einem Dateityp statt an einem Ordner?** Dann
+`.claude/rules/<thema>.md` mit `paths:`-Frontmatter statt Bereichs-`CLAUDE.md`
+— nur wenn der User solche Regeln nennt, nie ohne `paths:`. Was ausnahmslos
+gelten muss, gehoert nach AGENTS.md: nach `/compact` kommt nur die Root-Datei
+zurueck. Tabelle, Frontmatter-Form und Belege: `references/file-specs.md`
+Sektion 9.
 
-| Regel haengt an … | Ablage | Laedt |
-|---|---|---|
-| einem **Ordner** ("wenn hier gearbeitet wird") | `<bereich>/CLAUDE.md` | sobald Claude eine Datei in diesem Ordner liest |
-| einem **Dateityp oder Glob** ("alle `*.test.ts`", "alles unter `src/api/`") | `.claude/rules/<thema>.md` mit `paths:`-Frontmatter | sobald Claude eine matchende Datei liest — ordnerunabhaengig |
-
-Beides laedt on-demand und belastet das Always-On-Budget nicht. `.claude/rules/`
-nur anlegen, wenn der User Regeln nennt, die an Dateitypen statt an Ordnern
-haengen — kein leeres `rules/`-Verzeichnis auf Vorrat (Spekulatives weglassen).
-Frontmatter-Form:
-
-```
----
-paths:
-  - "src/api/**/*.ts"
----
-```
-
-Rules OHNE `paths:` laden unconditional beim Launch und zaehlen voll zum
-Budget — in `spark`-Projekten deshalb nie ohne `paths:` anlegen; unbedingte
-Regeln gehoeren in AGENTS.md.
-<!-- Beleg: code.claude.com/docs/en/memory#path-specific-rules + #how-claude-md-files-load, geprueft 2026-08-13. -->
-
-**Warnung fuer den Bereichs-CLAUDE.md-Pfad:** Nach `/compact` wird nur die
-Root-CLAUDE.md neu von Platte eingespielt. Bereichs-Files und `paths:`-Rules
-kommen erst zurueck, wenn dort wieder gelesen wird. Was ausnahmslos gelten
-muss, gehoert deshalb nach AGENTS.md (Root) oder in einen Hook — nicht in eine
-Bereichs-CLAUDE.md.
-
-### 3.3 parent-zone aus Domain-Signal (User wird NICHT gefragt)
-
-Default `products`. Override-Regeln aus Beschreibung:
-- "Kunde/Auftraggeber/Client" → `clients`
-- "wiederverwendbarer Baustein/Blueprint/Template" → `capital`
-- "destilliertes Wissen/Framework/Lessons" → `knowledge`
-- "Tool fuer alle Projekte/Chronicle/Automatisierung" → `ops`
-
-(parent-zone optional als Frontmatter in AGENTS.md, nicht als _meta.yml.)
-
-### 3.4 Optional (du entscheidest pro Projekt, nicht fragen)
+### 3.3 Optional (du entscheidest pro Projekt, nicht fragen)
 
 - ROADMAP.md → wenn User "Phase", "Meilenstein", "Roadmap", "Sprint" nutzt
 - PLAN.md → wenn konkreter Start-Plan angedeutet
@@ -332,13 +323,10 @@ Hybrid) liegen in `references/code-profiles.md`.
 
 **Bei Code-Profil aktiv: `references/code-profiles.md` lesen** und
 entsprechendes Profil-Set anlegen. Idempotenz und Konflikt-Verhalten folgen
-Phase 3.0 (existierende Configs NIE ueberschreiben).
+Phase 3.0 (existierende Configs NIE ueberschreiben); Tool-Init/Dependencies/
+CI-Verbote stehen in den Anti-Patterns (unten, einzige Quelle).
 
-**Anti-Pattern (Pflicht-Hinweis bleibt hier):** Kein Tool-Init ausfuehren,
-keine Dependencies installieren, keine Pakete waehlen — User entscheidet.
-Kein CI-Workflow erzeugen.
-
-## Phase 4 — Quality-Gates (alle muessen PASS)
+## Phase 4 — Quality-Gates (kein FAIL; WARN ist Hinweis)
 
 ### 4.1 Mechanische Gates — Verifier-Script (deterministisch)
 
@@ -346,28 +334,17 @@ Kein CI-Workflow erzeugen.
 bash ~/.claude/skills/spark/scripts/verify.sh "<projekt-pfad>" [<code-profil>]
 ```
 
-Prueft pro Gate mit PASS/FAIL/SKIP:
-- Alle Pflicht-Files existieren (AGENTS/CLAUDE-Pointer/CONTEXT/REFERENCES/
-  README/.gitignore/decisions/TEMPLATE.md/decisions/000-craft-principles.md)
-- AGENTS.md ≤ 60 Zeilen, jede Bereichs-CLAUDE.md ≤ 40 Zeilen
-- CLAUDE.md-Pointer-Integritaet (exakt `@AGENTS.md`; unkonvertierter
-  Migrations-Bestand mit Substanz-CLAUDE.md → SKIP, nicht FAIL)
-- Platzhalter-Scan **rekursiv ueber alle .md** — keine `<...>`-Reste.
-  Ausnahmen: `decisions/TEMPLATE.md` (Platzhalter sind dort Spec) und
-  bewusste `<!-- TODO: ... -->`-Marker
-- CONTEXT.md-Frontmatter (`last_updated` + `review_after_days`) und
-  Sektion "Excellence-Anchor"
-- AGENTS.md hat Living-Doc-Anker (`spark:living-doc`) + Craft-Anker
-  (`spark:craft`) — Wortlaut der Zeilen ist frei, die Anker sind Pflicht
-- decisions/000-craft-principles.md hat ≥3 Saeulen (oder TODO-Marker)
-- Bei Code-Profil: Config existiert (`pyproject.toml`/`package.json`/
-  `Cargo.toml`/`go.mod`), `package.json` JSON-valide, `.env.example`
-  existiert wenn `.env` in `.gitignore` (Validierung ohne verfuegbares
-  Tool → SKIP, nicht raten)
+Das Script ist die einzige Quelle der mechanischen Gates — was es prueft,
+steht in seinen Gate-Ueberschriften; die Zahlen (Zeilen-Caps, Env-Overrides)
+stehen NUR dort. Ergebnis pro Gate: PASS/WARN/FAIL/SKIP — WARN ist Hinweis,
+kein Stopper; FAIL stoppt Phase 4.5. Ohne Code-Profil laufen die Code-Gates
+als SKIP — bei Code-Projekten das Profil immer mitgeben. Opt-in: eine
+`.spark-frische`-Tabelle macht den Frischetest pro Living-Doc praezise
+(`references/file-specs.md` Sektion 8).
 
 Script-Output im Chat zeigen. **Wenn das Script fehlt oder crasht:**
-fail-loud melden und die Gates oben als manuelle Checkliste durchgehen —
-kein stilles Skippen.
+fail-loud melden und die Gate-Ueberschriften im Script als manuelle
+Checkliste durchgehen — kein stilles Skippen.
 
 ### 4.2 Semantische Gates (LLM-Check, Script kann sie nicht pruefen)
 
@@ -380,6 +357,13 @@ kein stilles Skippen.
   (keine `<...>`-Platzhalter)
 
 Bei Fehlschlag: konkrete Stelle + Fix zeigen, Phase 4.5 NICHT starten.
+
+### 4.3 Kaltstart-Probe (frischer Subagent, Pflicht)
+
+Eigene Pruefungen gehen den Weg des Autors. Deshalb EIN frischer Subagent,
+der nur den Projektpfad kennt. **Vor dem Start `references/file-specs.md`
+Sektion 10 lesen** — dort stehen sein Auftrag (fuenf Punkte), das
+Ausgabe-Limit und was bei einem Befund geschieht.
 
 ## Phase 4.5 — Auto-Review AGENTS.md (Pflicht)
 
@@ -441,14 +425,15 @@ Code-Tooling: <profil + Liste angelegter Configs, oder "—">
 
 Konflikt-Check: <skipped 2 files | clean>
 
+Kaltstart-Probe: <5/5 | Befunde mit Pfad | "selbst geprueft, kein frischer Blick">
+
 Review AGENTS.md: <N Hinweise. Top 3 oder "sauber">
 Vollstaendigen Report sehen? (j/n)
 
 Naechster Schritt fuer dich:
-1. In der ersten Session im Projekt `/context` laufen lassen und unter
-   **Memory files** pruefen, ob CLAUDE.md (und damit AGENTS.md) wirklich
-   geladen ist. Steht sie nicht dort, sieht Claude sie nicht — dann stimmt
-   Ablageort oder Import. Diese eine Messung ersetzt jede Annahme.
+1. In der ersten Session `/context` laufen lassen: steht CLAUDE.md unter
+   **Memory files**? Wenn nein, stimmt Ablageort oder Import nicht —
+   diese eine Messung ersetzt jede Annahme.
 2. Excellence-Anchor in CONTEXT.md reviewen — passen die 3 Antworten noch?
 3. Craft-Principles in decisions/000 reviewen — sind das die echten Saeulen?
 4. CONTEXT.md "Aktueller Stand" — erster Satz nach Tag-1
@@ -457,11 +442,14 @@ Naechster Schritt fuer dich:
 Git: Soll ich git init + Initial-Commit ("init: <name>") jetzt machen? (j/n)
 
 Brauchst du jetzt einen Fahrplan (Requirements + Phasen + Roadmap)?
-Dann `/konzept` fuer die Denkarbeit, `/route` fuer den Bau. Nicht Pflicht.
+Dann `/prompt` fuer den ersten Auftrag, `/konzept` fuer die Denkarbeit,
+`/route` fuer den Bau. Nicht Pflicht.
 ```
 
 **git-init-Frage:** nur im Neu-Modus stellen. Bei `j` ausfuehren
-(`git init && git add . && git commit -m "init: <name>"`), bei `n` den
+(`git init`, dann die eben angelegten Dateien mit expliziten Pfaden stagen —
+`git add AGENTS.md CLAUDE.md <weitere angelegte Pfade>` — und
+`git commit -m "init: <name>"`; `git add .` blockt der safety-guard-Hook), bei `n` den
 Befehl als Anleitung stehen lassen. Im Migrations-Modus NIE — bestehendes
 Repo/Historie nicht anfassen, Frage entfaellt komplett.
 
@@ -470,13 +458,16 @@ Repo/Historie nicht anfassen, Frage entfaellt komplett.
 - Platzhalter-Reste `<...>` stehen lassen (ausser bewusste TODO-Marker)
 - IMPORTANT-Sektion mit >3 Regeln (Inflation)
 - File-Beschreibungen statt Themen-Anker in Bereichs-CLAUDE.md
+- Stand an zwei Stellen fuehren, Zaehlungen abschreiben (file-specs Sektion 2)
+- Werkbank-Pruefung erfinden statt TODO-Marker (file-specs Sektion 9)
+- Kaltstart-Probe skippen oder selbst schoenlesen (Phase 4.3)
 - `.gitkeep` anlegen
 - 7 Einzelfragen-Interview wenn Eingabe schon reicht
 - Auto-Review skippen (Phase 4.5 ist Pflicht ausser bei Phase-4-Fehler)
-- **Excellence-Anchor skippen** — laeuft IMMER (ausser `--skip-anchor`)
+- **Excellence-Anchor skippen** — laeuft IMMER; `--skip-anchor` ueberspringt
+  nur die Fragen, die CONTEXT.md-Sektion entsteht mit TODO-Marker
 - **Craft-Principles weglassen** — Pflicht-File `decisions/000-craft-principles.md`
 - **Bestehende Files ueberschreiben** — siehe Phase 3.0 Konflikt-Verhalten
-- User nach parent-zone fragen — wird abgeleitet
 - Mehrere `.gitignore` — genau EINS im Root, auch bei hybrid (das Root-File
   sammelt alle Sprach-Ignores, keine eigenen in Sprach-Ordnern). Diese Zeile
   ist die einzige Quelle der Regel — file-specs/code-profiles verweisen hierher
@@ -495,6 +486,9 @@ Wenn aus der Beschreibung NICHT erkennbar ist *was* gebaut wird, *fuer wen*,
 oder *welche Tools* relevant sind: NICHTS anlegen. Konkrete Rueckfragen-Liste
 in einem nummerierten Block. Erst nach Klaerung weiterarbeiten.
 Ein explizites "keine Tools" ist eine gueltige Antwort — kein Abbruch.
+
+Wenn die Sache in einen einzelnen Befehl oder Skill passt (ein Ablauf, kein
+wachsender Bestand): das sagen und kein Projekt anlegen — sonst Kulisse.
 
 Wenn ein Bereich Unterthemen hat und du nicht entscheiden kannst ob nur
 Bereichs-CLAUDE.md oder zusaetzlich Sub-Ordner: NICHT raten. Frag in der

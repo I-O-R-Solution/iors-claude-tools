@@ -31,8 +31,14 @@ TIEFEN-PRUEFUNG
 - Top-Level-Bereiche: transkription, zitat-extraktion, export
 - Pro Bereich Unterthemen: transkription: whisper/formate · zitat-extraktion: scoring/auswahl-regeln · export: markdown/notion
 - Tiefen-Entscheidung: alle drei: bereichs-claude (je 2 Unterthemen, je 1 Konzept)
+- Bereichs-Art: alle drei: regal (Konzept-Dokumente, die bleiben)
+- Pruefpunkte: Zitate reviewen (Produzent) · Exports pruefen (Produzent)
 - Code-Profil: python
 ```
+
+Die Pruefpunkte stehen woertlich in der Eingabe ("Zitate reviewen, Exports
+pruefen") — nichts davon ist erfunden. Weil alle drei Bereiche Regale sind,
+landen sie im Wegweiser der AGENTS.md, nicht in einer Werkbank.
 
 ## Baum (Ergebnis)
 
@@ -79,8 +85,16 @@ posting-fertige Zitate mit exakten Timestamps raus.
 ## Working Preferences
 - CONTEXT.md ist Living-Doc — wenn `last_updated` >30 Tage: "Aktueller Stand" review. <!-- spark:living-doc -->
 
-## Aktueller Fokus (Stand: 2026-07-05)
-- Whisper-Anbindung: erstes Transkript aus echter Folge
+## Wegweiser
+- Wenn ein Audio verarbeitet wird: lies `transkription/CLAUDE.md` → halte an
+  bei: Transkript liegt vor, Timestamps unveraendert
+- Wenn Zitate reviewt werden: lies `zitat-extraktion/CLAUDE.md` → halte an
+  bei: Produzent markiert, welche er posten wuerde
+- Wenn ein Export geprueft wird: lies `export/CLAUDE.md` → halte an bei:
+  jeder Timestamp im Export ist klickbar
+- Wenn nach dem Stand gefragt: CONTEXT.md „Aktueller Stand“ plus das, was
+  auf der Platte liegt
+- `decisions/` — Entscheidungen
 
 Craft-Principles: siehe `decisions/000-craft-principles.md` — bei
 Konflikt mit einer Saeule: Entscheidung anpassen, nicht Saeulen. <!-- spark:craft -->
@@ -92,7 +106,52 @@ Konflikt mit einer Saeule: Entscheidung anpassen, nicht Saeulen. <!-- spark:craf
 
 Beachte: keine Fuellsaetze, jede Zeile verhindert einen konkreten Fehler.
 Die Timestamp-Regel kommt direkt aus dem Detail-Beweis — so wandert der
-Anchor in die Regeln.
+Anchor in die Regeln. Kein Stand in AGENTS.md: der erste Fokus ("erstes
+Transkript aus echter Folge") steht in CONTEXT.md unter "Aktueller Stand".
+
+## Bereichs-CLAUDE.md — Form Regal (zitat-extraktion/CLAUDE.md)
+
+```markdown
+# zitat-extraktion — wie aus einem Transkript posting-fertige Zitate werden
+
+## Form jeder Datei
+Kern, Regeln, Beispiele aus echten Folgen, Offene Fragen.
+
+## Sub-Themen
+- `scoring.md` — woran ein Zitat gemessen wird
+- `auswahl-regeln.md` — welche zwoelf bleiben
+
+## Wer aendert
+Der Produzent entscheidet die Regeln; Claude schlaegt vor.
+```
+
+## Bereichs-CLAUDE.md — Form Werkbank (anderes Projekt, zur Kalibrierung)
+
+stimmgabel hat keine Werkbank. So sieht eine aus — ein Coaching-Projekt,
+Bereich `erfahrungen/`, in dem nach jeder Sitzung ein Eintrag entsteht:
+
+```markdown
+# erfahrungen — aus jeder Sitzung einen Lern-Eintrag machen
+
+## Liest
+- Jedes Mal: `erfahrungen/VORLAGE.md`, `erfahrungen/LERNEN.md`
+- Dieser Durchlauf: das Gespraech der eben beendeten Sitzung
+
+Nicht laden: fruehere Eintraege, das persoenliche Profil.
+
+## Ablauf
+1. Eintrag nach der Vorlage schreiben, ohne Namen.
+2. `coaching/gelerntes.md` im selben Zug aktualisieren.
+
+## Schreibt
+- `erfahrungen/JJJJ-MM-TT-<stichwort>.md` — ein Eintrag pro Sitzung
+
+## Pruefung
+Der Coach liest den Eintrag am naechsten Tag und bestaetigt: Steht
+ehrlich drin, was nicht gewirkt hat?
+```
+
+Die Pruefung ist eine Handlung mit Person und Frage — nicht "Review".
 
 ## 000-craft-principles.md (gekuerzt)
 
@@ -120,4 +179,7 @@ Datum: 2026-07-05
 - Saeulen sind Ein-Zeilen-Entscheidungen, keine Werte-Prosa
 - Anchor-Antworten tauchen wortnah in Regeln und Saeulen wieder auf
 - Bereichs-Struktur spiegelt exakt die genannten Unterthemen — nicht mehr
+- Der Wegweiser fuehrt nach Anlass und nennt, wo man anhaelt
+- Der Stand steht an genau einer Stelle (CONTEXT.md)
+- Jede Pruefung stammt aus der Eingabe des Users
 - Kein einziger `<...>`-Platzhalter im Ergebnis
